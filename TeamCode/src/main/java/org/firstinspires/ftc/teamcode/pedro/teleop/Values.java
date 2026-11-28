@@ -12,7 +12,7 @@ public class Values {
     public static double turretOverride=0;
     public static double flowerRampOff = 0.36; ///range is 0.8 0.9 and 1.0
     public static double flowerRampOn = 0.56;
-    public static double angle = 0.065;
+    public static double angle = 0.025;
     public static Pose robotPose = null;
     public static Pose[] presetPoses = {
             new Pose(7.31, 130.57, Math.toRadians(-90)),///downwards

@@ -54,14 +54,14 @@ public class Blue_auton_simple extends OpMode {
         switch (pathState) {
             case 0:
                 spinning = true;
-                if (pathTimer.milliseconds()> 2800) {
+                if (pathTimer.milliseconds()> 3400) {
                     hardware.limiter.setPosition(Values.LIMITER_OPEN);
                 }
-                if (pathTimer.milliseconds()> 3200) {
+                if (pathTimer.milliseconds()> 4000) {
                     shoot();
                 }
 
-                if (pathTimer.milliseconds() > 4000) {
+                if (pathTimer.milliseconds() > 5000) {
                     stopShooting();
                     spinning = false;
                     follower.follow(path1());

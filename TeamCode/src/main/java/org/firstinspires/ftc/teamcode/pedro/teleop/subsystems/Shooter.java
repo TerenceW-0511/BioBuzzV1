@@ -76,13 +76,24 @@ public class Shooter {
     public static final TreeMap<Double,Double> rpmLUT = new TreeMap<>(
             Map.ofEntries(
                     Map.entry(83.9807,1655.0),
-                    Map.entry(82.4326,1650.0),
-                    Map.entry(75.4902,1600.0),
-                    Map.entry(68.8208, 1575.0),
-                    Map.entry(60.3188, 1525.0),
-                    Map.entry(51.7581, 1510.0)
+                    Map.entry(74.0116,1669.5),
+                    Map.entry(63.4386, 1618.3),
+                    Map.entry(58.5297, 1596.9),
+                    Map.entry(41.8645,1535.0)
             )
     );
+    //                    Map.entry(83.9807,1655.0),
+    //                    Map.entry(82.4326,1650.0),
+    //                    Map.entry(75.4902,1600.0),
+    //                    Map.entry(68.8208, 1575.0),
+    //                    Map.entry(60.3188, 1525.0),
+    //                    Map.entry(51.7581, 1510.0)
+
+    //                    Map.entry(83.9807,1655.0),
+    //                    Map.entry(74.0116,1669.5),
+    //                    Map.entry(63.4386, 1618.3),
+    //                    Map.entry(58.5297, 1596.9),
+    //                    Map.entry(41.8645,1535.0)
     public static double rpmComp(double dist) {
 
         if (dist <= rpmLUT.firstKey()) return rpmLUT.firstEntry().getValue();

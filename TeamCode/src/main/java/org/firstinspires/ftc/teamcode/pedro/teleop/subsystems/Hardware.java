@@ -18,7 +18,7 @@ public class Hardware {
     public DcMotorEx intake, transfer;
     public DcMotorEx flywheel;
     public Servo limiter;
-    public Servo flower; // not on the robot and never mapped. Only here so Red_auton still builds, delete once Red_auton stops using it
+//    public Servo flower; // not on the robot and never mapped. Only here so Red_auton still builds, delete once Red_auton stops using it
 
     public Servo sintake;
 

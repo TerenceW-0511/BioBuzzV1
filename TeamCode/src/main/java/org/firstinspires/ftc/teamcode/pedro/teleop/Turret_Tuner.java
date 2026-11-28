@@ -31,7 +31,7 @@ public class Turret_Tuner extends OpMode {
 
     public static double tolerance = 50;
 
-    public static double position = 0;
+    public static double limit = 0;
 
 
     private Servo turret1, turret2,flower,intake, limiter,hood;
@@ -49,7 +49,7 @@ public class Turret_Tuner extends OpMode {
         turret1 = hardwareMap.get(Servo.class, "Turret1");
         turret2 = hardwareMap.get(Servo.class, "Turret2");
         turret = hardwareMap.get(DcMotorEx.class, "Turret");
-        flower = hardwareMap.get(Servo.class, "Flower");
+//        flower = hardwareMap.get(Servo.class, "Flower");
         intake = hardwareMap.get(Servo.class,"IntakeR");
         limiter = hardwareMap.get(Servo.class, "Limiter");
         hood = hardwareMap.get(Servo.class, "Hood");
@@ -64,9 +64,9 @@ public class Turret_Tuner extends OpMode {
     @Override
     public void loop() {
 //        limiter.setPosition(range);
-        limiter.setPosition(position);
+        limiter.setPosition(limit);
         intake.setPosition(angle1);
-        flower.setPosition(angle);
+//        flower.setPosition(angle);
         double target = targetposition;
         double currentPos = turret.getCurrentPosition();
         double error = target - currentPos;
