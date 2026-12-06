@@ -24,10 +24,12 @@ public class Shooter {
 
     public static double SHOOTER_OFFSET = 25;
 
+    public static double IDLE_SPEED = 0;
+
     public static class flywheel_Values {
-        public static double fP = 0.0044;
-        public static double fI = 0.00001;
-        public static double fD = 0.000026;
+        public static double fP = 0.0095;
+        public static double fI = 0.000015;
+        public static double fD = 0.000042;
         public static double fF = 0;
         public static double fV = 0.000335;
         public static double fS = 0.066;
@@ -39,23 +41,30 @@ public class Shooter {
 
         public static double flywheelTarget=1500;
     }
-    public static void manualRelocalize(Follower follower) {
+    public static void manualRelocalize(Follower follower, Turret turret) {
         double x = follower.pose().x();
-        double y =  follower.pose().y();
-        double halfLength = 8.1765;
-        double halfWidth  = 5.9465;
+        double y = follower.pose().y();
+        double halfLength = Values.BOTLENGTH / 2.0;
+        double halfWidth  = Values.BOTWIDTH / 2.0;
 
-            if (y < 70 && x > 70) {
-                follower.setPose(new Pose(110.05, 5.46, Math.toRadians(180)));
-            } else if (x > 70 && y > 70){
-                follower.setPose(new Pose(110.93,134.63, Math.toRadians(180)));
-            } else if (x < 70 && y < 70) {
-                follower.setPose(new Pose(31.28, 5.46, Math.toRadians(0)));
-            } else if (y > 70 && x <70) {
-                follower.setPose(new Pose(31.63, 134.45, Math.toRadians(0)));
-            }
+        if (y < 70 && x > 70) {
+            // Bottom-Right
+            follower.setPose(new Pose(144.0 - halfWidth, halfLength, Math.toRadians(180)));
+        } else if (x > 70 && y > 70) {
+            // Top-Right
+            follower.setPose(new Pose(144.0 - halfWidth, 144.0 - halfLength, Math.toRadians(180)));
+        } else if (x < 70 && y < 70) {
+            // Bottom-Left
+            follower.setPose(new Pose(halfWidth, halfLength, Math.toRadians(0)));
+        } else if (y > 70 && x < 70) {
+            // Top-Left
+            follower.setPose(new Pose(halfWidth, 144.0 - halfLength, Math.toRadians(-90)));
+        }
 
         Values.filteredX = 0;
+        if (turret != null) {
+            turret.filteredX = 0;
+        }
         Values.turretOverride = 0;
         Values.tx = 0;
     }
@@ -75,11 +84,11 @@ public class Shooter {
     }
     public static final TreeMap<Double,Double> rpmLUT = new TreeMap<>(
             Map.ofEntries(
-                    Map.entry(83.9807,1655.0),
-                    Map.entry(74.0116,1669.5),
-                    Map.entry(63.4386, 1618.3),
-                    Map.entry(58.5297, 1596.9),
-                    Map.entry(41.8645,1535.0)
+                    Map.entry(70.9807,1625.0 ),
+                    Map.entry(63.071,1600.0),
+                    Map.entry(57.5,1560.0 ),
+                    Map.entry(54.8041,1550.0 ),
+                    Map.entry(44.5088,1535.0 )
             )
     );
     //                    Map.entry(83.9807,1655.0),

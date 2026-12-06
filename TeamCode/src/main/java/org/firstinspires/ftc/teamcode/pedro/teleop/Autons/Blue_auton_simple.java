@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.pedro.teleop.subsystems.Hardware;
 import org.firstinspires.ftc.teamcode.pedro.teleop.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.teleop.subsystems.Turret;
 
-@Autonomous(name = "Blue_auton", group = "Autonomous")
+@Autonomous(name = "Blue_auton_simple", group = "Autonomous")
 public class Blue_auton_simple extends OpMode {
     private Follower follower;
     public Hardware hardware;
@@ -87,21 +87,21 @@ public class Blue_auton_simple extends OpMode {
         hardware.transfer.setPower(1.0);
     }
 
-    /** Closes limiter and stops intake + transfer motors. */
+
     public void stopShooting() {
         hardware.limiter.setPosition(Values.LIMITER_CLOSED);
         hardware.intake.setPower(0);
         hardware.transfer.setPower(0);
     }
 
-    /** Intakes pollen from garden. */
+
     public void intake() {
         hardware.limiter.setPosition(Values.LIMITER_CLOSED);
         hardware.intake.setPower(1.0);
         hardware.transfer.setPower(1.0);
     }
 
-    /** Holds mechanisms in neutral/closed position while driving. */
+
     public void move() {
         hardware.limiter.setPosition(Values.LIMITER_CLOSED);
         hardware.intake.setPower(0);
@@ -116,23 +116,21 @@ public class Blue_auton_simple extends OpMode {
         shooter = new Shooter();
         turret = new Turret();
 
-        // Zero Turret Encoder
         hardware.turret.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
         hardware.turret.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 
-        Values.team = Values.Team.BLUE;   // was RED (copied from red), which teleop then inherited
-        Values.farGoal = true;            // starts at y > 74, same goal teleop would pick here
-        Values.goalX = 84.0;              // blue goal from teleop (red's 57.56, 58 is the other hive)
-        Values.goalY = 83.0;
+        Values.team = Values.Team.RED;
+        Values.farGoal = false;
+        Values.goalX = 57.56;
+        Values.goalY = 58.0;
         Shooter.flywheelOffset = 0;
         Shooter.hoodpos = 0.37;
 
-        hardware.sintake.setPosition(Values.angle);
+        hardware.flower.setPosition(Values.flowerRampOff);
         hardware.limiter.setPosition(Values.LIMITER_CLOSED);
 //        hardware.hood.setPosition(0.37);
         hardware.intake.setPower(0);
         hardware.transfer.setPower(0);
-        hardware.flywheel.setPower(0);
 
         hardware.ll.setPollRateHz(100);
 
@@ -174,7 +172,6 @@ public class Blue_auton_simple extends OpMode {
         double botHeading = follower.pose().heading();
         dist = Turret.Distance(botX, botY, Values.goalX, Values.goalY);
 
-        // Flywheel Spool Up & Control
         if (spinning) {
             flywheelTarget = Shooter.rpmComp(dist) + Shooter.flywheelOffset;
             currentVel = shooter.flywheel(hardware.flywheel, flywheelTarget);
@@ -186,9 +183,9 @@ public class Blue_auton_simple extends OpMode {
 
 
         hardware.hood.setPosition(Range.clip(Shooter.hoodpos, 0.01, 0.37));
-
+        lastTurretTarget = 0;
         // Turret Auto-Aim & PID Loop
-        lastTurretTarget = turret.Autoaim(botX, botY, botHeading, Values.goalX, Values.goalY, hardware.ll);
+//        lastTurretTarget = turret.Autoaim(botX, botY, botHeading, Values.goalX, Values.goalY, hardware.ll, hardware.turret.getCurrentPosition());
         turret.Turret_PID(hardware, lastTurretTarget);
 
         // Update Path State Machine

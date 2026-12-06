@@ -15,27 +15,36 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.pedro.teleop.Values;
 
 public class Turret {
-    public static double test = -2.3;
-    private static final double TX_DEADBAND = 0.4;
-    private static final double TX_CAPTURE  = 12.0;
-    private static final double TRIM_CLAMP  = 600;
+    double currentOffset = 0;
+    double LEFT_OFFSET = 3.0;
+    double RIGHT_OFFSET = -3.0;
+    public static double test = -0.45;//-2.3
+    public static double izone = 250;
+    private static final double TX_DEADBAND = 0.6; // might have to cahnge #2
+    private static final double TX_CAPTURE  = 12.0; // 12
+    private static final double TRIM_CLAMP  = 600; // might have to change to 600
     public double filteredX = 0;
+
+    public double currentOffsetDeg;
 
     public static final double TICKS_PER_DEGREE = 6834.0 / 180.0; // ~37.9667 ticks/deg
     public static final double HALF_TURRET_RANGE_TICKS = 6834.0;  // 180 degrees in ticks
     public static final double FULL_TURRET_RANGE_TICKS = 13668.0;
     public static final double TICKS_PER_RADIAN = 6834.0 / Math.PI; // ~2175.33 ticks/rad
 
-    public static final double MAX_TURRET_TICKS = 6100;
-    public static final double MIN_TURRET_TICKS = -5000;
-    public static double Tolerance = 50;
+    public static final double MAX_TURRET_TICKS = 5500;
+    public static final double MIN_TURRET_TICKS = -5500;
+    public static double Tolerance = 5;
 
-    public static double tP = 0.000375;
+    public static double tP = 0.000365;
+    public static double tS = 0.055;
+    private double lastFrameTs = -1;
 
-    public static double tI = 0.0;
+    public static double tI = 0.00001;
 
 //0.0000025 0.0000071
-    public static double tD = 0.0000015;
+    public static double tD = 0.000006;
+
 
     public static double ticksToDegrees(double ticks) {
         return ticks / TICKS_PER_DEGREE;
@@ -69,21 +78,38 @@ public class Turret {
 //        relativeAngle = Math.atan2(Math.sin(relativeAngle), Math.cos(relativeAngle));
 //        return relativeAngle * TICKS_PER_RADIAN;
 //    }
-
-public double Autoaim(double robotX, double robotY, double heading,
-                      double goalx, double goaly, Limelight3A ll) {
+public double Autoaim(double robotX, double robotY, double heading, double goalx, double goaly, Limelight3A ll, double currentTicks) {
     double rel = Math.atan2(goaly - robotY, goalx - robotX) - heading;
     rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    double baseTargetTicks = rel * TICKS_PER_RADIAN;
+    if (Values.team == Values.Team.RED) {
+        if (robotX > 60); {
+            LEFT_OFFSET = 3;
+            RIGHT_OFFSET = -6;
+        }
+        currentOffsetDeg = (robotY > 70.0) ? LEFT_OFFSET : RIGHT_OFFSET;// 1 =37.97 ticks
+    } else {
+        if (robotX > 100); {
+            LEFT_OFFSET = 5;
+            RIGHT_OFFSET = -0;
+        }
+        currentOffsetDeg = (robotY > 70.0) ? 3.0 : -3.0;
+    }
+    double offsetTicks = currentOffsetDeg * TICKS_PER_DEGREE;
+//    double offsetTicks = TICKS_PER_DEGREE;
+    double baseTargetTicks = rel * TICKS_PER_RADIAN + offsetTicks;
 
     if (ll != null) {
         LLResult r = ll.getLatestResult();
         boolean fresh = ll.getTimeSinceLastUpdate() < 150;
         if (r != null && r.isValid() && fresh) {
-            double tx = r.getTx();
-            Values.txRaw = tx;
-            if (Math.abs(tx) < TX_CAPTURE && Math.abs(tx) > TX_DEADBAND) {
-                filteredX = Range.clip(filteredX + test * tx, -TRIM_CLAMP, TRIM_CLAMP);
+            double ts = r.getTimestamp();
+            if (ts != lastFrameTs) {
+                lastFrameTs = ts;
+                double tx = r.getTx();
+                Values.txRaw = tx;
+                if (Math.abs(tx) < TX_CAPTURE && Math.abs(tx) > TX_DEADBAND) {
+                    filteredX = Range.clip(filteredX + test * tx, -TRIM_CLAMP, TRIM_CLAMP);
+                }
             }
         } else {
             filteredX *= 0.99;
@@ -92,6 +118,30 @@ public double Autoaim(double robotX, double robotY, double heading,
     return Range.clip(baseTargetTicks + filteredX + Values.turretOverride,
             MIN_TURRET_TICKS, MAX_TURRET_TICKS);
 }
+
+//public double Autoaim(double robotX, double robotY, double heading,
+//                      double goalx, double goaly, Limelight3A ll) {
+//    double rel = Math.atan2(goaly - robotY, goalx - robotX) - heading;
+//    rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+//    double baseTargetTicks = rel * TICKS_PER_RADIAN;
+//
+//    if (ll != null) {
+//        LLResult r = ll.getLatestResult();
+//        boolean fresh = ll.getTimeSinceLastUpdate() < 150;
+//        if (r != null && r.isValid() && fresh) {
+//            double tx = r.getTx();
+//            Values.txRaw = tx;
+//            if (Math.abs(tx) < TX_CAPTURE && Math.abs(tx) > TX_DEADBAND) {
+//                filteredX = Range.clip(filteredX + test * tx, -TRIM_CLAMP, TRIM_CLAMP);
+//            }
+//        } else {
+//            filteredX *= 0.99;
+//        }
+//    }
+//    return Range.clip(baseTargetTicks + filteredX + Values.turretOverride,
+//            MIN_TURRET_TICKS, MAX_TURRET_TICKS);
+//}
+
 
 
     public static double Distance(double botX, double botY, double goalX, double goalY) {
@@ -104,22 +154,28 @@ public double Autoaim(double robotX, double robotY, double heading,
     public double Turret_PID(Hardware hardware, double targetTicks) {
         double current = hardware.turret.getCurrentPosition();
         targetTicks = Range.clip(targetTicks, MIN_TURRET_TICKS, MAX_TURRET_TICKS);
-        pid.setPID(tP, tI, tD);
+        double error = targetTicks - current;
 
-        double power = pid.calculate(current, targetTicks);
-
-        if (Math.abs(targetTicks - current) < Tolerance) {
-            power = 0;
-        } else {
-            power = Range.clip(power, -1.0, 1.0);
+        if (Math.abs(error) > izone || Math.abs(error) <= Tolerance) {
+            pid.reset();
         }
 
-        double servoPos1 = (power + 1.0) / 2.0;
-        double servoPos2 = servoPos1;
-        hardware.turret1.setPosition(servoPos1);
-        hardware.turret2.setPosition(servoPos2);
-        //skibidi
-        return power;
+        pid.setPID(tP, tI, tD);
+
+        double power;
+        if (Math.abs(error) <= Tolerance) {
+            power = 0;
+        } else {
+            double rawPid = pid.calculate(current, targetTicks);
+            power = rawPid + Math.copySign(tS, error);
+        }
+
+        double clipped = Range.clip(power, -1.0, 1.0);
+        double servoPos = (clipped + 1.0) / 2.0;
+
+        hardware.turret1.setPosition(servoPos);
+        hardware.turret2.setPosition(servoPos);
+        return clipped;
     }
 //    public void manualRelocalize(Follower follower){
 //        double y = follower.getPose().getY();

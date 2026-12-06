@@ -20,7 +20,7 @@ public class Hardware {
     public Servo limiter;
 //    public Servo flower; // not on the robot and never mapped. Only here so Red_auton still builds, delete once Red_auton stops using it
 
-    public Servo sintake;
+    public Servo flower;
 
     public Limelight3A ll;
     public Servo hood;
@@ -77,7 +77,7 @@ public class Hardware {
 
         pp = hwMap.get(GoBildaPinpointDriver.class,"pinpoint");
         pp.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        sintake = hwMap.get(Servo.class, "IntakeR");
+        flower = hwMap.get(Servo.class, "IntakeR");
         turret = hwMap.get(DcMotorEx.class, "Turret");
         turret.setDirection(DcMotorEx.Direction.REVERSE);/// interchangeable
         if (zeroTurret) {

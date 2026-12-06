@@ -22,6 +22,7 @@ public class red_auton_simple extends OpMode {
     private Follower follower;
     public Hardware hardware;
     public Shooter shooter;
+    private double rpmError = 0;
     public Turret turret;
 
     private ElapsedTime pathTimer;
@@ -55,14 +56,12 @@ public class red_auton_simple extends OpMode {
         switch (pathState) {
             case 0:
                 spinning = true;
-                if (pathTimer.milliseconds()> 3400) {
-                    hardware.limiter.setPosition(Values.LIMITER_OPEN);
-                }
-                if (pathTimer.milliseconds()> 4000) {
+                hardware.limiter.setPosition(Values.LIMITER_OPEN);
+                if (!follower.isBusy() && rpmError<20 && pathTimer.milliseconds() > 4000) {
                     shoot();
                 }
 
-                if (pathTimer.milliseconds() > 5000) {
+                if (pathTimer.milliseconds() > 8000) {
                     stopShooting();
                     spinning = false;
                     follower.follow(path1());
@@ -124,7 +123,7 @@ public class red_auton_simple extends OpMode {
         Shooter.flywheelOffset = 0;
         Shooter.hoodpos = 0.37;
 
-        hardware.sintake.setPosition(1);
+        hardware.flower.setPosition(Values.flowerRampOff);
         hardware.limiter.setPosition(Values.LIMITER_CLOSED);
 //        hardware.hood.setPosition(0.37);
         hardware.intake.setPower(0);
@@ -159,7 +158,7 @@ public class red_auton_simple extends OpMode {
     @Override
     public void loop() {
         follower.update();
-
+        rpmError = Math.abs(currentVel - flywheelTarget);
         double botX = follower.pose().x();
         double botY = follower.pose().y();
         double botHeading = follower.pose().heading();
@@ -178,7 +177,7 @@ public class red_auton_simple extends OpMode {
 
         hardware.hood.setPosition(Range.clip(Shooter.hoodpos, 0.01, 0.37));
 
-        lastTurretTarget = turret.Autoaim(botX, botY, botHeading, Values.goalX, Values.goalY, hardware.ll);
+        lastTurretTarget = turret.Autoaim(botX, botY, botHeading, Values.goalX, Values.goalY, hardware.ll, hardware.turret.getCurrentPosition());
         turret.Turret_PID(hardware, lastTurretTarget);
 
         autonomousPathUpdate();
