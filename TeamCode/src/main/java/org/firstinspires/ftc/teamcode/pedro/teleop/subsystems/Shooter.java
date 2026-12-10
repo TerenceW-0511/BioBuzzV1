@@ -49,13 +49,13 @@ public class Shooter {
 
         if (y < 70 && x > 70) {
             // Bottom-Right
-            follower.setPose(new Pose(144.0 - halfWidth, halfLength, Math.toRadians(180)));
+            follower.setPose(new Pose(144.0 - halfWidth, halfLength, Math.toRadians(90)));
         } else if (x > 70 && y > 70) {
             // Top-Right
-            follower.setPose(new Pose(144.0 - halfWidth, 144.0 - halfLength, Math.toRadians(180)));
+            follower.setPose(new Pose(144.0 - halfWidth, 144.0 - halfLength, Math.toRadians(-90)));
         } else if (x < 70 && y < 70) {
             // Bottom-Left
-            follower.setPose(new Pose(halfWidth, halfLength, Math.toRadians(0)));
+            follower.setPose(new Pose(halfWidth, halfLength, Math.toRadians(90)));
         } else if (y > 70 && x < 70) {
             // Top-Left
             follower.setPose(new Pose(halfWidth, 144.0 - halfLength, Math.toRadians(-90)));

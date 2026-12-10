@@ -8,9 +8,9 @@ public class Values {
     /// 360 = 13,668.13;57.72, 56.13
     public static boolean farGoal = false;
 
-    public static double BOTWIDTH = 16.2992;
+    public static double BOTLENGTH = 16.2992;
 
-    public static double BOTLENGTH = 12.4409;
+    public static double BOTWIDTH = 12.4409;
     public static double offsetAngle=0,txRaw=0,tx = 0,lastTxRaw=0, llOffset = 0;
     public static boolean txStale = false;
     public static double turretOverride=0;

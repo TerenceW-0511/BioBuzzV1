@@ -26,7 +26,7 @@ public class Turret_Tuner extends OpMode {
     public static double angle = 0;
     public static double angle1 = 0;
 
-    public static double pos = 0.35;
+    public static double pos = 0;
     public static double tolerance = 5;
     public static double limit = 0;
 
@@ -54,46 +54,48 @@ public class Turret_Tuner extends OpMode {
 
     @Override
     public void loop() {
-        double target = targetposition;
-        double currentPos = turret.getCurrentPosition();
-        double error = target - currentPos;
-        limiter.setPosition(pos);
-        flower.setPosition(Values.flowerRampOff);
-        if (Math.abs(error) > izone || Math.abs(error) <= tolerance) {
-            pid.reset();
-        }
+//        double target = targetposition;
+//        double currentPos = turret.getCurrentPosition();
+//        double error = target - currentPos;
+//        limiter.setPosition(pos);
+//        flower.setPosition(Values.flowerRampOff);
+//        if (Math.abs(error) > izone || Math.abs(error) <= tolerance) {
+//            pid.reset();
+//        }
+//
+//        pid.setPID(tp, ti, td);
+//
+//        double power;
+//        if (Math.abs(error) <= tolerance) {
+//            power = 0;
+//        } else {
+//            double rawPid = -pid.calculate(currentPos, target);
+//            power = rawPid + Math.copySign(ks, rawPid);
+//        }
+//
+//        double clipped = Range.clip(power, -1.0, 1.0);
+//        double servoPos1 = (clipped + 1.0) / 2.0;
+//        double servoPos2 = servoPos1;
 
-        pid.setPID(tp, ti, td);
-
-        double power;
-        if (Math.abs(error) <= tolerance) {
-            power = 0;
-        } else {
-            double rawPid = -pid.calculate(currentPos, target);
-            power = rawPid + Math.copySign(ks, rawPid);
-        }
-
-        double clipped = Range.clip(power, -1.0, 1.0);
-        double servoPos1 = (clipped + 1.0) / 2.0;
-        double servoPos2 = servoPos1;
-
-        turret1.setPosition(servoPos1);
-        turret2.setPosition(servoPos2);
+        turret1.setPosition(pos);
+        turret2.setPosition(pos);
 
         // Telemetry
         TelemetryPacket packet = new TelemetryPacket();
-        packet.put("Target", target);
-        packet.put("Current", currentPos);
-        packet.put("Error", error);
-        packet.put("Power", clipped);
-        packet.put("Servo 1", servoPos1);
-        packet.put("Servo 2", servoPos2);
+//        packet.put("Target", target);
+        packet.put("Current", turret1.getPosition());
+        packet.put("curretn2", turret2.getPosition());
+//        packet.put("Current", currentPos);
+//        packet.put("Error", error);
+//        packet.put("Power", clipped);
+//        packet.put("Servo 1", servoPos1);
+//        packet.put("Servo 2", servoPos2);
         dashboard.sendTelemetryPacket(packet);
 
-        telemetry.addData("Target", target);
-        telemetry.addData("Current", currentPos);
-        telemetry.addData("Error", error);
-        telemetry.addData("Power", clipped);
+//        telemetry.addData("Target", target);
+//        telemetry.addData("Current", currentPos);
+//        telemetry.addData("Error", error);
+//        telemetry.addData("Power", clipped);
         telemetry.update();
     }
 }
