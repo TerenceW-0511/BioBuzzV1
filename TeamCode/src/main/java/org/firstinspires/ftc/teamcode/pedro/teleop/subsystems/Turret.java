@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedro.teleop.subsystems;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.util.Range;
 
@@ -26,6 +27,12 @@ public class Turret {
     private static final double TX_DEADBAND = 0.5;
     private static final double TRIM_CLAMP = 15.0;
 
+    private static double aprilTagOffset;
+
+    public int lastAprilTagId = 0;
+
+   public static double lastAprilTagOffset;
+
     public double currentOffsetDeg = 0.0;
     public static double test = -0.45;
 
@@ -40,6 +47,29 @@ public class Turret {
     public static double Distance(double botX, double botY, double goalX, double goalY) {
         return Math.hypot(botX - goalX, botY - goalY);
     }
+    public double getAprilTagOffset(int tagId) {
+        switch (tagId) {
+            case 1:  return 0.0;
+            case 2:  return 0.0;
+            case 3:  return 0.0;
+            case 11: return 0.0;
+            case 12: return 0.0;
+            default: return 0.0;
+        }
+    }
+
+    public int getID(Limelight3A ll) {
+        if (ll == null) return -1;
+        LLResult r = ll.getLatestResult();
+        if (r == null || !r.isValid()) return lastAprilTagId;
+
+        for (LLResultTypes.FiducialResult tag : r.getFiducialResults()) {
+            lastAprilTagId = tag.getFiducialId();
+            break;
+        }
+        return lastAprilTagId;
+    }
+
 
     public double Autoaim(double robotX, double robotY, double headingRad, double goalX, double goalY, Limelight3A ll, double unusedParam) {
         double relRad = Math.atan2(goalY - robotY, goalX - robotX) - headingRad;
@@ -49,12 +79,17 @@ public class Turret {
 
         if (ll != null) {
             LLResult r = ll.getLatestResult();
-            boolean fresh = ll.getTimeSinceLastUpdate() < 150;
+            boolean fresh = ll.getTimeSinceLastUpdate() < 250;
             if (r != null && r.isValid() && fresh) {
                 double ts = r.getTimestamp();
                 if (ts != lastFrameTs) {
                     lastFrameTs = ts;
                     double tx = r.getTx();
+                    for (LLResultTypes.FiducialResult tag : r.getFiducialResults()) {
+                        lastAprilTagId = tag.getFiducialId();
+                        tx = tag.getTargetXDegrees();
+                        break;
+                    }
                     Values.txRaw = tx;
                     if (Math.abs(tx) < TX_CAPTURE && Math.abs(tx) > TX_DEADBAND) {
                         filteredX = Range.clip(filteredX + test * tx, -TRIM_CLAMP, TRIM_CLAMP);
@@ -65,7 +100,7 @@ public class Turret {
             }
         }
 
-        double totalDeg = baseTargetDeg + filteredX + Values.turretOverride;
+        double totalDeg = baseTargetDeg + aprilTagOffset + filteredX + Values.turretOverride;
         return Range.clip(totalDeg, MIN_TURRET_DEG, MAX_TURRET_DEG);
     }
     public double Turret_PID(Hardware hardware, double targetDeg) {

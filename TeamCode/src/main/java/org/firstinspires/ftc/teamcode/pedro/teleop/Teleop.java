@@ -7,10 +7,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.util.Timing;
+import com.skeletonarmy.marrow.prompts.OptionPrompt;
+import com.skeletonarmy.marrow.prompts.Prompter;
+import com.skeletonarmy.marrow.telemetry.MarrowTelemetry;
 //47 to 79
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import com.qualcomm.hardware.lynx.LynxModule;
+import com.skeletonarmy.marrow.weaver.Weaver;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -24,6 +27,8 @@ import org.firstinspires.ftc.teamcode.pedro.teleop.subsystems.Turret;
 public class Teleop extends OpMode {
     public Hardware hardware;
     private Shooter flywheel;
+
+    private Prompter prompter;
     private boolean turretZeroOverride = false;
     private Shooter shooter;
     private Timing.Stopwatch stopwatch;
@@ -38,11 +43,28 @@ public class Teleop extends OpMode {
 //    boolean rightTriggerPressed = gamepad1.right_trigger > 0.5;
 //    boolean lastRightTrigger = rightTriggerPressed;
 
-    List<LynxModule> allHubs;
 
     @Override
     public void init() {
-
+        prompter = new Prompter(telemetry, gamepad1, gamepad2)
+                .prompt("team", new OptionPrompt<>("Select Team", Values.Team.class))
+                .then((Values.Team selectedTeam) -> {
+                    Values.team = selectedTeam;
+                })
+                .prompt("startPose", new OptionPrompt<>("Select Start Pose", Values.poseNames))
+                .then((String selectedPoseName) -> {
+                    for (int i = 0; i < Values.poseNames.length; i++) {
+                        if (Values.poseNames[i].equals(selectedPoseName)) {
+                            Values.currentPoseIndex = i;
+                            break;
+                        }
+                    }
+                    if (Values.robotPose == null) {
+                        robot.setPose(Values.presetPoses[Values.currentPoseIndex]);
+                        robot.update();
+                    }
+                })
+                .showSummary();
         hardware = new Hardware(hardwareMap, false);
         shooter = new Shooter();
         flywheel = new Shooter();
@@ -55,11 +77,6 @@ public class Teleop extends OpMode {
         hardware.turret1.setPosition(0.5);
         hardware.turret2.setPosition(0.5);
         telemetry.update();
-
-        allHubs = hardwareMap.getAll(LynxModule.class);
-        for (LynxModule hub : allHubs) {
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
-        }
 
         if (Values.robotPose != null) {
             robot.setPose(Values.robotPose);
@@ -75,41 +92,21 @@ public class Teleop extends OpMode {
 
     @Override
     public void init_loop() {
-        for (LynxModule hub : allHubs) {
-            hub.clearBulkCache();
-        }
-        if (gamepad1.dpad_right && !Values.lastRight) {
-            Values.currentPoseIndex = Range.clip(Values.currentPoseIndex + 1, 0, Values.presetPoses.length - 1);
-            if (Values.robotPose == null) {
-                robot.setPose(Values.presetPoses[Values.currentPoseIndex]);
-                robot.update();
-            }
-        }
-        if (gamepad1.dpad_left && !Values.lastLeft) {
-            Values.currentPoseIndex = Range.clip(Values.currentPoseIndex - 1, 0, Values.presetPoses.length - 1);
-            if (Values.robotPose == null) {
-                robot.setPose(Values.presetPoses[Values.currentPoseIndex]);
-                robot.update();
-            }
-        }
-        Values.lastRight = gamepad1.dpad_right;
-        Values.lastLeft = gamepad1.dpad_left;
 
-        if (gamepad1.leftBumperWasPressed()) {
-            Values.team = Values.Team.BLUE;
-        } else if (gamepad1.rightBumperWasPressed()) {
-            Values.team = Values.Team.RED;
+        if (gamepad1.triangleWasPressed()) {
+            hardware.turret.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+            hardware.turret.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
         }
-            if (gamepad1.triangleWasPressed()) {
-                hardware.turret.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-                hardware.turret.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
-            }
-        telemetry.addData("team :", Values.team);
-        telemetry.addData("pose", Values.robotPose != null ? "FROM AUTO" : "fallback", robot.pose().x(), robot.pose().y(), Math.toDegrees(robot.pose().heading()));
-        telemetry.addData("turret", "%.1f deg  (TRIANGLE = zero it, only if it points straight forward)", Turret.ticksToDegrees(hardware.turret.getCurrentPosition()));
-        telemetry.addData("Start Pose", Values.poseNames[Values.currentPoseIndex] + " (" + Values.presetPoses[Values.currentPoseIndex] + ")");
-        telemetry.update();
 
+        prompter.run();
+
+        if (prompter.isCompleted()) {
+            telemetry.addData("team :", Values.team);
+            telemetry.addData("pose", Values.robotPose != null ? "FROM AUTO" : "fallback", robot.pose().x(), robot.pose().y(), Math.toDegrees(robot.pose().heading()));
+            telemetry.addData("turret", "%.1f deg  (TRIANGLE = zero it, only if it points straight forward)", Turret.ticksToDegrees(hardware.turret.getCurrentPosition()));
+            telemetry.addData("Start Pose", Values.poseNames[Values.currentPoseIndex] + " (" + Values.presetPoses[Values.currentPoseIndex] + ")");
+            telemetry.update();
+        }
     }
     @Override
     public void start() {
@@ -125,36 +122,9 @@ public class Teleop extends OpMode {
 
     @Override
     public void loop() {
-        for (LynxModule hub : allHubs) {
-            hub.clearBulkCache();
-        }
         boolean leftBumperPressed = gamepad1.leftBumperWasPressed();
         boolean rightBumperPressed = gamepad1.rightBumperWasPressed();
         boolean squarePressed = gamepad1.squareWasPressed();
-
-
-        if (squarePressed && !gamepad1.left_bumper && Values.flower != Values.Flower.FLOWER_ON ){
-            hardware.flower.setPosition(Values.flowerRampOn);
-            Values.flower = Values.Flower.FLOWER_ON;
-        } else if (squarePressed && !gamepad1.left_bumper && Values.flower != Values.Flower.FLOWER_OFF){
-            hardware.flower.setPosition(Values.flowerRampOff);
-            Values.flower = Values.Flower.FLOWER_OFF;
-        }
-        robot.update();
-        double botx = robot.pose().x();
-        double boty = robot.pose().y();
-        double botheading = robot.pose().heading();
-        hardware.pp.update();
-//        double botx = hardware.pp.getPosX(DistanceUnit.INCH);
-//        double boty = hardware.pp.getPosY(DistanceUnit.INCH);
-//        double botheading = hardware.pp.getHeading(AngleUnit.RADIANS);
-        if (!Values.farGoal && boty > Values.FAR_ON) {
-            Values.farGoal = true;
-            turret.filteredX = 0;
-        } else if (Values.farGoal && boty < Values.FAR_OFF) {
-            Values.farGoal = false;
-            turret.filteredX = 0;
-        }
 
         /// goal distinction
         if (Values.team == Values.Team.BLUE) {
@@ -174,24 +144,34 @@ public class Teleop extends OpMode {
             }
         }
 
+
+        if (squarePressed && !gamepad1.left_bumper && Values.flower != Values.Flower.FLOWER_ON ){
+            hardware.flower.setPosition(Values.flowerRampOn);
+            Values.flower = Values.Flower.FLOWER_ON;
+        } else if (squarePressed && !gamepad1.left_bumper && Values.flower != Values.Flower.FLOWER_OFF){
+            hardware.flower.setPosition(Values.flowerRampOff);
+            Values.flower = Values.Flower.FLOWER_OFF;
+        }
+        robot.update();
+        double botx = robot.pose().x();
+        double boty = robot.pose().y();
+        double botheading = robot.pose().heading();
+        hardware.pp.update();
+
+        if (!Values.farGoal && boty > Values.FAR_ON) {
+            Values.farGoal = true;
+            turret.filteredX = 0;
+        } else if (Values.farGoal && boty < Values.FAR_OFF) {
+            Values.farGoal = false;
+            turret.filteredX = 0;
+        }
+
         robot.manual(
                 -gamepad1.left_stick_y,
                 -gamepad1.left_stick_x,
                 -gamepad1.right_stick_x
         );
-//        double targetTurretTicks = turret.Autoaim(
-//                botx,
-//                boty,
-//                botheading,
-//                Values.goalX,
-//                Values.goalY,
-//                hardware.ll,
-//                hardware.turret.getCurrentPosition()
-//        );
-//        if (gamepad1.circle){///135.07, 4.58
-////            hardware.pp.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
-//            robot.setPose(new Pose(135.07, 4.58, Math.toRadians(0)));
-//        }
+
         if (gamepad1.circleWasPressed()){
             hardware.ll.pause();
             hardware.ll.start();
@@ -308,6 +288,8 @@ public class Teleop extends OpMode {
         double pos = turret.Turret_PID(hardware, targetTurretTicks);
         double turretEncoder = hardware.turret.getCurrentPosition();
         ///flywheel
+        telemetry.addData("AprilTag ID", turret.getID(hardware.ll));
+//        telemetry.addData("AprilTag Offset", "%.2f deg", turret.lastAprilTagOffset);
         telemetry.addData("turret.currentOffsetDeg ", turret.currentOffsetDeg );
         telemetry.addData("connection info",hardware.ll.getConnectionInfo());
         telemetry.addData("Target", targetVel);
@@ -317,8 +299,8 @@ public class Teleop extends OpMode {
         telemetry.addData("mode", Values.mode);
         telemetry.addData("dist",Turret.Distance(botx, boty, Values.goalX, Values.goalY));
         ///turret
-        telemetry.addData("x", Values.goalX);
-        telemetry.addData("y", Values.goalY);
+        telemetry.addData("goalx", Values.goalX);
+        telemetry.addData("goaly", Values.goalY);
         telemetry.addData("filteredX", turret.filteredX);
         telemetry.addData("target turret",targetTurretTicks);
         telemetry.addData("Turret current", turretEncoder);
@@ -334,14 +316,5 @@ public class Teleop extends OpMode {
 
     }
 }
-///tmrw check Telemetry robot.getPose() and hardware.pp.getPosX/Y/Heading .
-/// also Spin 360° in place if x,y within ~1 in of start and If  ~9 in, offsets are wrong
-/// TODO LIST - limelight,hood comp?,rpm comp,autoaim
-/// THE NEW SERVOS ARE IntakeR IntakeL
-///& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" connect 192.168.43.1:5555
-//& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" disconnect 192.168.43.1:5555
-///$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"; & $adb disconnect 192.168.43.1:5555; & $adb connect 192.168.43.1:5555
-///& $adb kill-server
-/// & $adb start-server
-/// & $adb connect 192.168.43.1:5555
+/// TODO LIST -
 //$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"; & $adb connect 192.168.43.1:5555; .\gradlew.bat installDebug; & $adb disconnect 192.168.43.1:5555
