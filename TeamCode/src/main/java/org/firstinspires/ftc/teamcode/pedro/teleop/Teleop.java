@@ -13,6 +13,8 @@ import com.skeletonarmy.marrow.telemetry.MarrowTelemetry;
 //47 to 79
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+
+import com.skeletonarmy.marrow.telemetry.modifiers.ItalicModifier;
 import com.skeletonarmy.marrow.weaver.Weaver;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -287,7 +289,8 @@ public class Teleop extends OpMode {
 //            double pos = turret.Turret_PID(hardware, target_zero);
         double pos = turret.Turret_PID(hardware, targetTurretTicks);
         double turretEncoder = hardware.turret.getCurrentPosition();
-        ///flywheel
+        /// always check loop times(ms)
+//        telemetry.addData("Loop Time ms", String.valueOf(loopTimeMs), new ItalicModifier());
         telemetry.addData("AprilTag ID", turret.getID(hardware.ll));
 //        telemetry.addData("AprilTag Offset", "%.2f deg", turret.lastAprilTagOffset);
         telemetry.addData("turret.currentOffsetDeg ", turret.currentOffsetDeg );

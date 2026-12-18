@@ -18,7 +18,6 @@ public class Hardware {
     public DcMotorEx intake, transfer;
     public DcMotorEx flywheel;
     public Servo limiter;
-//    public Servo flower; // not on the robot and never mapped. Only here so Red_auton still builds, delete once Red_auton stops using it
 
     public Servo flower;
 
@@ -30,13 +29,10 @@ public class Hardware {
     public DcMotorEx turret;
     public GoBildaPinpointDriver pp;
 
-//    / Autos and tuners: zeros the turret encoder, so the turret has to point straight forward at INIT. */
     public Hardware(HardwareMap hwMap) {
         this(hwMap, true);
     }
 
-//    zeroTurret = false keeps the encoder count from the last OpMode (teleop after auto),
-//    so the turret's zero stays at real center instead of wherever auto left it.*/
     public Hardware(HardwareMap hwMap, boolean zeroTurret) {/// Drive train
         leftFront = hwMap.get(DcMotorEx.class, "FL");
         leftBack = hwMap.get(DcMotorEx.class, "BL");
